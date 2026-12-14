@@ -110,9 +110,20 @@
   .term .ln.hot{color:var(--yellow);text-shadow:0 0 6px rgba(255,225,77,.45)}
   .term .ln.info{color:#9b8cc4;text-shadow:none}
   .term .ln:last-child::after{content:"\2588";animation:blink 1s steps(1) infinite}
+  .bets{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:6px;width:clamp(120px,19%,200px);margin-bottom:7px}
+  .bets-lbl{grid-column:1/3;font-size:clamp(6px,.8vw,9px);color:var(--dim);letter-spacing:2px}
+  .bets button{
+    font-family:inherit;font-size:clamp(7px,1vw,11px);cursor:pointer;border:0;padding:6px 2px;
+    color:var(--yellow);background:#1a1030;
+    box-shadow:inset -3px -3px 0 rgba(0,0,0,.4),inset 3px 3px 0 rgba(255,255,255,.08),0 0 0 3px #000;
+  }
+  .bets button:hover:not(:disabled){filter:brightness(1.4)}
+  .bets button.on{background:var(--yellow);color:#12001a;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3),inset 3px 3px 0 rgba(255,255,255,.6),0 0 0 3px #000,0 0 14px rgba(255,225,77,.55)}
+  .bets button:disabled{cursor:default;opacity:.35}
+  .bets button.on:disabled{opacity:.75}
   .btn{
     font-family:inherit;border:0;cursor:pointer;color:#12001a;background:var(--cyan);
-    min-width:32%;padding:0 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    min-width:26%;padding:0 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
     box-shadow:inset -5px -5px 0 rgba(0,0,0,.3),inset 5px 5px 0 rgba(255,255,255,.55),0 0 0 4px #000,0 7px 0 4px #000;
     margin-bottom:7px;transition:none;user-select:none;-webkit-tap-highlight-color:transparent;
   }
@@ -158,6 +169,13 @@
 
     <footer class="ctrl">
       <div class="term" id="term"></div>
+      <div class="bets" id="bets">
+        <div class="bets-lbl">BET</div>
+        <button data-v="10">10</button>
+        <button data-v="100">100</button>
+        <button data-v="1000">1,000</button>
+        <button data-v="10000">10,000</button>
+      </div>
       <button class="btn" id="btn"><span class="big">START</span><span class="small">BUY IN 100&cent;</span></button>
     </footer>
 
@@ -165,7 +183,7 @@
   </div>
   <div class="brand">
     <span><span class="led"></span>SNOWCORP 8700 TRADING TERMINAL</span>
-    <span>SPACE = START / SELL &nbsp; <button id="mute">SND ON</button></span>
+    <span>1-4 = BET &nbsp; SPACE = START / SELL &nbsp; <button id="mute">SND ON</button></span>
   </div>
 </div>
 
@@ -181,7 +199,7 @@ const CAP = 16;            // +1500% = 16x
 const NORMAL_CAP = 12;     // normal days never reach the moon
 const MOON_ODDS = 0.001;   // 0.1% of days go +1500%
 const CRASH_DUR = 0.35;    // plunge length before the screen freezes
-const STAKE = 100, START_COINS = 1000;
+const BETS = [10, 100, 1000, 10000], START_COINS = 1000;
 const Q = new URLSearchParams(location.search); // debug: ?moon ?crash=5 ?nocrash
 
 /* ================= canvas ================= */
@@ -303,7 +321,8 @@ let best = store.get('best', 0);
 let dispCoins = coins;
 let state = 'idle';            // idle | live | ghost | over
 let R = null;                  // current round
-let simT = 0, frozen = false, sold = null, stake = STAKE, ghostSpeed = 3;
+let bet = BETS.includes(store.get('bet', 100)) ? store.get('bet', 100) : 100;
+let simT = 0, frozen = false, sold = null, stake = bet, ghostSpeed = 3;
 let cam = { x1: 2.4, y0: .94, y1: 1.06 };
 let rocketAng = 0, lastSec = 0, clock = 0, parts = [], hitMilestones = new Set();
 
@@ -559,8 +578,30 @@ function setBtn(kind, big, small) {
 }
 function idleBtn() {
   if (coins <= 0) setBtn('bail', 'BAILOUT', 'BROKE. ASK THE FED.');
-  else setBtn('', 'START', 'BUY IN ' + fmtC(Math.min(STAKE, coins)) + '¢');
+  else setBtn('', 'START', 'BUY IN ' + fmtC(Math.min(bet, coins)) + '¢');
+  refreshBets();
 }
+
+/* bet picker: 10 / 100 / 1,000 / 10,000 — locked during a round, can't bet what you don't have */
+const betBtns = [...document.querySelectorAll('#bets button')];
+function refreshBets() {
+  const locked = state === 'live' || state === 'ghost';
+  if (!locked && bet > coins) {                       // auto-drop to the biggest bet you can afford
+    bet = BETS.filter(v => v <= coins).pop() || BETS[0];
+    store.set('bet', bet);
+  }
+  for (const b of betBtns) {
+    const v = +b.dataset.v;
+    b.classList.toggle('on', v === bet);
+    b.disabled = locked || (v > coins && v !== BETS[0]);
+  }
+}
+function pickBet(v) {
+  if (state === 'live' || state === 'ghost' || !BETS.includes(v) || (v > coins && v !== BETS[0])) return;
+  bet = v; store.set('bet', bet); tone(440 + BETS.indexOf(v) * 220, .05, { v: .03 });
+  idleBtn();
+}
+betBtns.forEach(b => b.addEventListener('click', () => { ac(); pickBet(+b.dataset.v); b.blur(); }));
 function showBanner(kind, b1, b2, b3) {
   const el = $('banner');
   el.className = 'banner ' + kind;
@@ -633,12 +674,13 @@ function start() {
     coins = START_COINS; save(); pop(START_COINS);
     log('FED BAILOUT APPROVED. +1,000¢. TELL NO ONE.', 'hot'); sfx.win(); idleBtn(); return;
   }
-  stake = Math.min(STAKE, coins);
+  stake = Math.min(bet, coins);
   coins -= stake; save(); pop(-stake);
   R = genRound(); simT = 0; state = 'live'; frozen = false; sold = null; parts = [];
   cam = { x1: 2.4, y0: .94, y1: 1.06 }; rocketAng = 0; lastSec = 0; hitMilestones = new Set();
   hideBanner(); $('stage').classList.remove('dead');
   setBtn('sell', 'SELL', 'CASH OUT ' + fmtC(stake) + '¢');
+  refreshBets();
   log(`BUY ${fmtC(stake)}¢ OF $SNOW @ 1.00x`);
   sfx.start();
 }
@@ -737,6 +779,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault(); btn.classList.add('press'); setTimeout(() => btn.classList.remove('press'), 90); act();
   } else if (e.code === 'KeyM') muteBtn.click();
+  else if (/^Digit[1-4]$/.test(e.code)) { ac(); pickBet(BETS[+e.code.slice(5) - 1]); }
 });
 
 /* ================= boot ================= */
@@ -757,7 +800,7 @@ drawBest(); drawMute(); idleBtn();
 showBanner('title', 'RUG PULL', "BLOW STREET '87", 'HIT START. WATCH IT RIP. SELL BEFORE THE RUG.');
 log('SNOWCORP 8700 BOOT... OK', 'info');
 setTimeout(() => log('CONNECTED TO BLOW STREET EXCHANGE', 'info'), 450);
-setTimeout(() => log(`PRESS START TO BUY IN (${fmtC(STAKE)}¢)`), 900);
+setTimeout(() => log('PICK A BET, THEN PRESS START'), 900);
 
 let lastNow = performance.now();
 function frame(now) {
