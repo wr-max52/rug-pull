@@ -13,16 +13,17 @@
     --green:#5cff7a; --purple:#7a3cff; --dim:#6b5a99; --red:#ff3b3b; --line:#2a1d4a;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
+  html,body{margin:0;min-height:100%}
   body{
-    display:grid;place-items:center;overflow:hidden;
+    min-height:100vh;min-height:100dvh;display:grid;place-items:center;overflow-x:hidden;touch-action:manipulation;
     font-family:'Press Start 2P',ui-monospace,Menlo,monospace;color:var(--ink);
     background:#05020a radial-gradient(ellipse at 50% 115%,#5a1470 0%,#1a0726 42%,#05020a 72%);
     -webkit-font-smoothing:none;
   }
   /* ---------- the CRT terminal ---------- */
   .bezel{
-    width:min(96vw, calc((100vh - 250px) * 16 / 9 + 56px), 1100px); min-width:320px;
+    --chrome:300px;
+    width:min(96vw, calc((100vh - var(--chrome)) * 16 / 9 + 56px), 1100px); min-width:320px;
     background:#241b33; padding:20px 20px 10px; position:relative;
     border:4px solid #000;
     box-shadow:0 0 0 4px #3b2f52,0 0 0 8px #000,0 30px 90px rgba(255,46,136,.22),0 0 140px rgba(51,245,255,.08);
@@ -53,8 +54,8 @@
   .pop.plus{color:var(--green);text-shadow:2px 2px 0 #053a14}
   .pop.minus{color:var(--red);text-shadow:2px 2px 0 #3a0505}
   @keyframes pop{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-28px);opacity:0}}
-  .title{color:var(--pink);text-align:center;text-shadow:2px 2px 0 #3a0420;white-space:nowrap}
-  .title .tk{color:var(--cyan)}
+  .hud .title{color:var(--pink);text-align:center;text-shadow:2px 2px 0 #3a0420;white-space:nowrap}
+  .hud .title .tk{color:var(--cyan)}
   .blink{animation:blink 1s steps(1) infinite}
   @keyframes blink{50%{opacity:0}}
   .right{text-align:right;min-width:30%;line-height:1.7}
@@ -63,7 +64,7 @@
 
   /* ---------- chart ---------- */
   .stage{position:relative}
-  #chart{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated;background:var(--bg)}
+  #chart{display:block;width:100%;height:auto;image-rendering:pixelated;background:var(--bg)}
   .stage.dead #chart{filter:grayscale(.55) brightness(.75) contrast(1.15)}
   .mult{position:absolute;left:2.2%;top:7%;pointer-events:none;z-index:3}
   #multVal{font-size:clamp(18px,4.2vw,46px);text-shadow:4px 4px 0 #000,0 0 14px currentColor;color:var(--cyan)}
@@ -144,8 +145,47 @@
 
   .brand{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:clamp(6px,.8vw,9px);color:#8a7aa8;letter-spacing:1px}
   .brand .led{display:inline-block;width:8px;height:8px;background:var(--green);box-shadow:0 0 8px var(--green);margin-right:8px;vertical-align:middle}
-  #mute{font-family:inherit;font-size:inherit;color:#8a7aa8;background:#1a1326;border:2px solid #000;padding:5px 8px;cursor:pointer}
+  #mute{white-space:nowrap;font-family:inherit;font-size:inherit;color:#8a7aa8;background:#1a1326;border:2px solid #000;padding:5px 8px;cursor:pointer}
   #mute:hover{color:var(--ink)}
+
+  /* ---------- phones (portrait) ---------- */
+  @media (max-width:639px){
+    body{place-items:start center}
+    .bezel{width:100vw;min-width:0;padding:8px 8px 6px;border-width:0;box-shadow:none}
+    .screen{padding:8px 8px 0}
+    .hud{font-size:8px}
+    .hud .title{display:none}
+    .coins{font-size:16px}
+    .right{line-height:1.6}
+    .mult{left:3%;top:9%}
+    #multVal{font-size:22px}
+    #multSub{font-size:7px;margin-top:6px}
+    .banner{width:90%;padding:12px 10px}
+    .b1{font-size:14px} .banner.title .b1{font-size:26px}
+    .b2{font-size:8px;margin-top:10px} .b3{font-size:16px;margin-top:8px}
+    .ctrl{flex-wrap:wrap;gap:12px;padding:10px 4px 12px}
+    .term{flex:1 1 100%;min-height:4.3em;font-size:16px;padding:4px 8px}
+    .term .ln:nth-last-child(n+4){display:none}
+    .bets{width:46%;gap:7px}
+    .bets-lbl{font-size:7px}
+    .bets button{font-size:10px;padding:10px 2px}
+    .btn{flex:1;min-width:0;min-height:96px;gap:8px}
+    .btn .big{font-size:22px} .btn .small{font-size:7px}
+    .tape{margin:0 -8px}
+    .brand{font-size:7px;padding:0 2px}
+    .keys{display:none}
+  }
+  /* ---------- short screens (phones in landscape) ---------- */
+  @media (max-height:520px) and (min-width:640px){
+    .bezel{--chrome:150px;padding:6px 10px 4px;border-width:0;box-shadow:none}
+    .screen{padding:6px 10px 0}
+    .hud{padding-bottom:4px;margin-bottom:4px}
+    .ctrl{padding:6px 0}
+    .term{min-height:3.2em;font-size:15px;padding:2px 8px}
+    .term .ln:nth-last-child(n+4){display:none}
+    .btn{margin-bottom:6px}
+    .tape,.brand{display:none}
+  }
 </style>
 </head>
 <body>
@@ -183,7 +223,7 @@
   </div>
   <div class="brand">
     <span><span class="led"></span>SNOWCORP 8700 TRADING TERMINAL</span>
-    <span>1-4 = BET &nbsp; SPACE = START / SELL &nbsp; <button id="mute">SND ON</button></span>
+    <span><span class="keys">1-4 = BET &nbsp; SPACE = START / SELL &nbsp; </span><button id="mute">SND ON</button></span>
   </div>
 </div>
 
@@ -205,6 +245,8 @@ const Q = new URLSearchParams(location.search); // debug: ?moon ?crash=5 ?nocras
 /* ================= canvas ================= */
 const cv = $('chart'), ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
+const SMALL = innerWidth < 640;
+if (SMALL) { cv.width = 256; cv.height = innerHeight > innerWidth ? 200 : 144; }
 const W = cv.width, H = cv.height;
 const L = 4, RR = W - 30, T = 12, B = H - 11;   // plot area
 const COL = {
@@ -289,7 +331,7 @@ const BG = document.createElement('canvas'); BG.width = W; BG.height = H;
 (() => {
   const g = BG.getContext('2d');
   g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
-  const cx = W * 0.5, cy = B, r = 58;
+  const cx = W * 0.5, cy = B, r = Math.round(Math.min(58, W * .15));
   for (let y = -r; y <= 0; y++) {
     const k = (y + r) / r; // 0 top .. 1 horizon
     if (k > 0.45 && ((y + r) % 7) < (k * 4)) continue; // stripes
@@ -780,6 +822,14 @@ addEventListener('keydown', e => {
     e.preventDefault(); btn.classList.add('press'); setTimeout(() => btn.classList.remove('press'), 90); act();
   } else if (e.code === 'KeyM') muteBtn.click();
   else if (/^Digit[1-4]$/.test(e.code)) { ac(); pickBet(BETS[+e.code.slice(5) - 1]); }
+});
+// rotating a phone changes the chart's resolution: re-boot between rounds (coins & bet are saved)
+const layoutKey = () => innerWidth < 640 ? (innerHeight > innerWidth ? 'p' : 'l') : 'd';
+const bootLayout = layoutKey();
+let resizeT;
+addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => { if (layoutKey() !== bootLayout && state !== 'live' && state !== 'ghost') location.reload(); }, 250);
 });
 
 /* ================= boot ================= */
